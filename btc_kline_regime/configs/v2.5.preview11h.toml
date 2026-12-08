@@ -1,0 +1,35 @@
+[model]
+name = "btc_kline_regime"
+version = "v2.5.0-preview11h-guard"
+algorithm = "v2"
+
+[direction_priority]
+enabled = true
+short_weight = 0.20
+medium_weight = 0.40
+long_weight = 0.40
+swing_weight = 0.00
+di_weight = 0.00
+up_score_threshold = 40.0
+down_score_threshold = 20.0
+evidence_threshold = 40.0
+move_atr_min = 0.40
+vote_agreement_min = 0.60
+confirmation_days = 2
+
+[preview]
+enabled = true
+classification_support_enabled = false
+required_hours = 11
+direction_weight = 0.0
+score_scale_atr = 1.50
+close_weight = 0.50
+body_weight = 0.15
+excursion_weight = 0.20
+breakout_weight = 0.15
+evidence_multiplier = 0.0
+move_multiplier = 0.0
+fast_confirmation_score = 70.0
+fast_confirmation_move_atr = 0.60
+transition_veto_score = 30.0
+transition_veto_move_atr = 0.60

@@ -1,0 +1,6 @@
+[schedule]
+# Beijing time. The previous UTC daily candle is already closed at this point.
+timezone = "Asia/Shanghai"
+daily_time = "08:05"
+run_on_start = false
+retry_seconds = 300

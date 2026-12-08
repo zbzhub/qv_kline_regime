@@ -1,0 +1,32 @@
+[model]
+name = "btc_kline_regime"
+version = "v2.5.1-closed-daily-range7"
+algorithm = "v2"
+
+[direction_priority]
+enabled = true
+short_weight = 0.20
+medium_weight = 0.40
+long_weight = 0.40
+swing_weight = 0.00
+di_weight = 0.00
+up_score_threshold = 40.0
+down_score_threshold = 20.0
+evidence_threshold = 40.0
+move_atr_min = 0.40
+vote_agreement_min = 0.60
+confirmation_days = 2
+
+[preview]
+enabled = false
+classification_support_enabled = false
+
+[range]
+absolute_enabled = true
+absolute_window = 7
+absolute_split = 0.05
+absolute_narrow_enter = 0.045
+absolute_wide_enter = 0.055
+
+[state_machine]
+confirmation_days = 2

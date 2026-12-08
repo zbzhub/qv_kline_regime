@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BTC K线形态版本对比</title>
+  <script src="/assets/plotly.min.js"></script>
+  <style>
+    :root { --ink:#172033; --muted:#667085; --line:#d9e1ea; --base:#f4f7fb; --paper:#fff; --blue:#1456d9; --green:#16835d; --red:#b93645; }
+    * { box-sizing:border-box; }
+    body { margin:0; min-width:980px; background:var(--base); color:var(--ink); font:14px/1.45 "Microsoft YaHei", Arial, sans-serif; }
+    button, input { font:inherit; }
+    button { min-height:34px; padding:0 11px; border:1px solid #bac7d7; border-radius:4px; background:#fff; color:var(--ink); cursor:pointer; }
+    button:hover, button.selected { border-color:var(--blue); color:var(--blue); }
+    button:disabled { cursor:not-allowed; opacity:.45; }
+    header { min-height:64px; display:flex; align-items:center; justify-content:space-between; gap:18px; padding:10px 24px; background:#172033; color:#fff; }
+    h1 { margin:0; font-size:18px; font-weight:650; white-space:nowrap; }
+    h2 { margin:0; font-size:15px; }
+    .toolbar, .version-picker, .range-picker { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+    .toolbar { justify-content:flex-end; }
+    .version-picker { min-height:36px; padding:4px 8px; border:1px solid #526079; border-radius:4px; }
+    .version-picker label { display:flex; align-items:center; gap:5px; white-space:nowrap; }
+    .version-picker input { width:15px; height:15px; margin:0; accent-color:#73a0ff; }
+    .date-input { height:34px; padding:0 8px; border:1px solid #bac7d7; border-radius:4px; color:var(--ink); }
+    main { display:grid; grid-template-columns:minmax(680px,1fr) 300px; gap:14px; max-width:2200px; margin:0 auto; padding:14px 16px 22px; }
+    .surface { border:1px solid var(--line); border-radius:6px; background:var(--paper); }
+    .chart-panel { min-width:0; padding:14px; }
+    .chart-head { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:0 6px 8px; }
+    .range-picker button { min-width:48px; }
+    #chart { width:100%; min-height:760px; }
+    .caption { display:flex; justify-content:space-between; gap:16px; padding:4px 6px 0; color:var(--muted); font-size:12px; }
+    aside { padding:18px; }
+    .date-label { margin:8px 0 16px; padding-bottom:14px; border-bottom:1px solid var(--line); }
+    .date-label span { display:block; color:var(--muted); font-size:12px; }
+    .date-label strong { display:block; margin-top:3px; font-size:20px; letter-spacing:0; }
+    .segment-selection { position:relative; margin:-4px 0 16px; padding:11px 38px 11px 12px; border:1px solid #b8caed; border-radius:5px; background:#f4f7ff; }
+    .segment-selection[hidden] { display:none; }
+    .segment-selection span, .segment-selection small { display:block; color:var(--muted); font-size:12px; }
+    .segment-selection strong { display:block; margin:3px 0; font-size:14px; }
+    .clear-segment { position:absolute; top:8px; right:8px; width:26px; min-height:26px; padding:0; border-color:transparent; background:transparent; font-size:18px; line-height:1; }
+    .version-results { display:grid; gap:10px; }
+    .version-result { padding:10px 0; border-bottom:1px solid #edf1f5; }
+    .version-result:last-child { border-bottom:0; }
+    .version-title { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+    .version-title strong { font-size:14px; }
+    .calculation { color:var(--muted); font-size:12px; }
+    .regime { display:flex; align-items:center; gap:8px; margin-top:8px; font-size:15px; font-weight:650; }
+    .swatch { width:11px; height:11px; border-radius:2px; flex:0 0 auto; }
+    .detail { margin-top:5px; color:var(--muted); font-size:12px; }
+    .notice { min-height:20px; margin-top:14px; color:var(--muted); font-size:12px; }
+    .error { color:var(--red); }
+    @media (max-width:1100px) {
+      body { min-width:760px; }
+      header { align-items:flex-start; flex-direction:column; }
+      .toolbar { justify-content:flex-start; }
+      main { grid-template-columns:1fr; }
+      aside { display:grid; grid-template-columns:180px 1fr; gap:18px; }
+      .date-label { border:0; margin:0; padding:0; }
+      .version-results { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>BTC K线形态版本对比</h1>
+    <div class="toolbar">
+      <div id="versionPicker" class="version-picker" aria-label="对比版本"></div>
+      <input id="selectedDateInput" class="date-input" type="date" aria-label="观察日期">
+      <button id="previousDay" title="上一天" aria-label="上一天">←</button>
+      <button id="nextDay" title="下一天" aria-label="下一天">→</button>
+    </div>
+  </header>
+  <main>
+    <section class="surface chart-panel">
+      <div class="chart-head">
+        <h2>BTCUSDT 日K与形态</h2>
+        <div class="range-picker" aria-label="K线窗口">
+          <button data-days="183">半年</button>
+          <button data-days="365">1年</button>
+          <button data-days="730" class="selected">2年</button>
+          <button data-days="1095">3年</button>
+          <button data-days="0">全部</button>
+        </div>
+      </div>
+      <div id="chart"></div>
+      <div class="caption"><span>K线区域按住左键可左右平移；点击下方连续形态区块可叠加区间背景。</span><span id="summary">正在加载...</span></div>
+    </section>
+    <aside class="surface">
+      <div class="date-label"><span>观察日期</span><strong id="selectedDate">-</strong></div>
+      <div id="segmentSelection" class="segment-selection" hidden>
+        <button id="clearSegment" class="clear-segment" title="清除形态区间选择" aria-label="清除形态区间选择">×</button>
+        <span>已选形态区间</span>
+        <strong id="selectedSegmentTitle">-</strong>
+        <small id="selectedSegmentRange">-</small>
+      </div>
+      <div id="versionResults" class="version-results"></div>
+      <div id="notice" class="notice"></div>
+    </aside>
+  </main>
+  <script>
+    const STATE_TEXT={UNILATERAL_UP:"单边上涨",CHOPPY_UP:"震荡上涨",NARROW_RANGE:"窄幅震荡",WIDE_RANGE:"宽幅震荡",UNILATERAL_DOWN:"单边下跌",CHOPPY_DOWN:"震荡下跌"};
+    const STATE_COLOR={UNILATERAL_UP:"#16835d",CHOPPY_UP:"#60a561",NARROW_RANGE:"#3e78b2",WIDE_RANGE:"#d19a2a",CHOPPY_DOWN:"#d06c67",UNILATERAL_DOWN:"#b93645"};
+    const STATE_TINT={UNILATERAL_UP:"rgba(22,131,93,.11)",CHOPPY_UP:"rgba(96,165,97,.11)",NARROW_RANGE:"rgba(62,120,178,.11)",WIDE_RANGE:"rgba(209,154,42,.12)",CHOPPY_DOWN:"rgba(208,108,103,.11)",UNILATERAL_DOWN:"rgba(185,54,69,.11)"};
+    const DAY_MS=86400000;
+    const byId=id=>document.getElementById(id);
+    const dateText=value=>String(value||"").slice(0,10);
+    let availableVersions=[],selectedVersions=[],days=[],selectedDate=null,selectedSegment=null,rangeDays=730,viewRange=null;
+
+    function showMessage(text,error=false){const node=byId("notice");node.textContent=text;node.classList.toggle("error",error);}
+    function checkedVersions(){return [...document.querySelectorAll('#versionPicker input:checked')].map(node=>node.value);}
+    function renderVersionPicker(){
+      byId("versionPicker").innerHTML=availableVersions.map(version=>`<label><input type="checkbox" value="${version.id}" ${selectedVersions.includes(version.id)?"checked":""}><span>${version.label}（${version.latest_calculation_version}）</span></label>`).join("");
+      document.querySelectorAll('#versionPicker input').forEach(node=>node.addEventListener("change",changeVersions));
+    }
+    async function changeVersions(event){
+      const selected=checkedVersions();
+      if(!selected.length){event.target.checked=true;showMessage("至少保留一个对比版本。",true);return;}
+      await loadComparison(selected,false);
+    }
+    function windowRange(endDate){
+      const first=days[0]?.timestamp,last=endDate||days.at(-1)?.timestamp;if(!first||!last)return [null,null];
+      if(!rangeDays)return [first,last];const start=new Date(`${dateText(last)}T00:00:00Z`);start.setUTCDate(start.getUTCDate()-rangeDays+1);return [start.toISOString(),last];
+    }
+    function selectedDay(){return days.find(day=>dateText(day.timestamp)===selectedDate);}
+    function segmentKey(segment){return segment?`${segment.versionId}|${segment.state}|${segment.start}|${segment.end}`:"";}
+    function buildSegments(versionId){
+      const segments=[];let current=null,previousTime=null;
+      days.forEach(day=>{const date=dateText(day.timestamp),time=Date.parse(`${date}T00:00:00Z`),result=day.versions[versionId],continuous=previousTime!==null&&time-previousTime===DAY_MS;if(!result?.stable_state){current=null;previousTime=time;return;}if(!current||current.state!==result.stable_state||!continuous){current={versionId,state:result.stable_state,start:date,end:date,duration:1,calculationVersions:new Set([result.calculation_version||"无数据"])};segments.push(current);}else{current.end=date;current.duration+=1;current.calculationVersions.add(result.calculation_version||"无数据");}previousTime=time;});
+      return segments.map(segment=>{const startMs=Date.parse(`${segment.start}T00:00:00Z`),endMs=Date.parse(`${segment.end}T00:00:00Z`);return {...segment,midpoint:new Date((startMs+endMs)/2).toISOString(),width:endMs-startMs+DAY_MS,x0:new Date(startMs-DAY_MS/2).toISOString(),x1:new Date(endMs+DAY_MS/2).toISOString(),calculationVersion:[...segment.calculationVersions].join(" / ")};});
+    }
+    function updateSegmentSelection(){
+      const panel=byId("segmentSelection");panel.hidden=!selectedSegment;if(!selectedSegment)return;
+      const catalog=availableVersions.find(item=>item.id===selectedSegment.versionId),label=catalog?.label||selectedSegment.versionId.toUpperCase();
+      byId("selectedSegmentTitle").textContent=`${label} · ${STATE_TEXT[selectedSegment.state]||selectedSegment.state}`;
+      byId("selectedSegmentRange").textContent=`${selectedSegment.start} 至 ${selectedSegment.end} · ${selectedSegment.duration} 天`;
+    }
+    function toggleSegment(segment){selectedSegment=segmentKey(selectedSegment)===segmentKey(segment)?null:segment;updateSegmentSelection();renderChart();}
+    function clearSegment(){if(!selectedSegment)return;selectedSegment=null;updateSegmentSelection();renderChart();}
+    function segmentIsVisible(segment){if(!viewRange?.[0]||!viewRange?.[1])return true;const visibleStart=Date.parse(viewRange[0]),visibleEnd=Date.parse(viewRange[1]),segmentStart=Date.parse(`${segment.start}T00:00:00Z`),segmentEnd=Date.parse(`${segment.end}T00:00:00Z`);return segmentEnd>=visibleStart&&segmentStart<=visibleEnd;}
+    function moveSegment(offset){
+      if(!selectedSegment)return false;
+      const segments=buildSegments(selectedSegment.versionId),index=segments.findIndex(segment=>segmentKey(segment)===segmentKey(selectedSegment));
+      if(index<0)return false;
+      const target=segments[index+offset];
+      if(!target)return false;
+      selectedSegment=target;updateSegmentSelection();
+      const focusDate=offset<0?target.end:target.start;
+      if(!segmentIsVisible(target))viewRange=windowRange(target.end);
+      setSelectedDate(focusDate);
+      return true;
+    }
+    function setSelectedDate(date,keepRange=true){
+      if(!days.some(day=>dateText(day.timestamp)===date))return;
+      selectedDate=date;byId("selectedDate").textContent=date;byId("selectedDateInput").value=date;
+      if(!keepRange)viewRange=windowRange(date);
+      updateSidePanel();updateDayButtons();renderChart();
+    }
+    function updateDayButtons(){const index=days.findIndex(day=>dateText(day.timestamp)===selectedDate);byId("previousDay").disabled=index<=0;byId("nextDay").disabled=index<0||index>=days.length-1;}
+    function moveDay(offset){const index=days.findIndex(day=>dateText(day.timestamp)===selectedDate),target=days[index+offset];if(target)setSelectedDate(dateText(target.timestamp));}
+    function updateSidePanel(){
+      const day=selectedDay();if(!day)return;
+      byId("versionResults").innerHTML=selectedVersions.map(versionId=>{const catalog=availableVersions.find(item=>item.id===versionId),result=day.versions[versionId];if(!result)return `<section class="version-result"><div class="version-title"><strong>${catalog?.label||versionId.toUpperCase()}</strong><span class="calculation">无数据</span></div><div class="detail">该版本在此日期没有计算结果</div></section>`;const event=result.state_changed?"状态切换":result.change_reason||"状态延续";return `<section class="version-result"><div class="version-title"><strong>${catalog?.label||versionId.toUpperCase()}</strong><span class="calculation">${result.calculation_version}</span></div><div class="regime"><i class="swatch" style="background:${STATE_COLOR[result.stable_state]}"></i><span>${STATE_TEXT[result.stable_state]||result.stable_state}</span></div><div class="detail">原始：${STATE_TEXT[result.raw_state]||result.raw_state} · 置信度 ${(result.confidence*100).toFixed(1)}% · ${event}</div></section>`;}).join("");
+    }
+    function bindSegmentClicks(chart){
+      const barLayer=chart.querySelector(".barlayer");let ancestor=barLayer;while(ancestor&&ancestor!==chart){ancestor.style.pointerEvents="all";ancestor=ancestor.parentElement;}
+      const traces=[...chart.querySelectorAll(".barlayer .trace")];
+      traces.forEach((trace,versionIndex)=>{
+        trace.style.pointerEvents="all";
+        const segments=buildSegments(selectedVersions[versionIndex]);
+        trace.querySelectorAll(".point").forEach((point,segmentIndex)=>{
+          point.style.pointerEvents="all";point.style.cursor="pointer";
+          point.addEventListener("click",event=>{event.preventDefault();event.stopPropagation();const segment=segments[segmentIndex];if(segment)toggleSegment(segment);});
+        });
+      });
+      chart.querySelectorAll('.nsewdrag[data-subplot]:not([data-subplot="xy"])').forEach(node=>{node.style.pointerEvents="none";});
+    }
+    function renderChart(){
+      if(!days.length)return;
+      const times=days.map(day=>day.timestamp),range=viewRange||windowRange(times.at(-1)),count=selectedVersions.length;
+      const stripHeight=Math.min(0.065,0.30/Math.max(count,1)),gap=0.012,bottom=0.055;
+      const klineBottom=bottom+count*(stripHeight+gap)+0.035;
+      const traces=[{type:"candlestick",x:times,open:days.map(day=>day.open),high:days.map(day=>day.high),low:days.map(day=>day.low),close:days.map(day=>day.close),increasing:{line:{color:"#087f5b"}},decreasing:{line:{color:"#c23b3b"}},hovertemplate:"%{x|%Y-%m-%d}<br>开 %{open:.2f}<br>高 %{high:.2f}<br>低 %{low:.2f}<br>收 %{close:.2f}<extra></extra>",name:"BTC 日K"}];
+      const layout={height:Math.max(760,570+count*66),margin:{l:78,r:54,t:28,b:42},paper_bgcolor:"#fff",plot_bgcolor:"#fff",showlegend:false,hovermode:"closest",dragmode:"pan",barmode:"overlay",bargap:0,xaxis:{domain:[0,1],range,showgrid:true,gridcolor:"#edf1f5",rangeslider:{visible:false}},yaxis:{domain:[klineBottom,1],side:"right",showgrid:true,gridcolor:"#edf1f5",tickprefix:"$"},shapes:[],annotations:[{xref:"x",yref:"paper",x:selectedDate,y:1.025,text:selectedDate,showarrow:false,font:{size:11,color:"#1456d9"}}],hoverlabel:{bgcolor:"#172033",font:{color:"#fff"}}};
+      if(selectedSegment)layout.shapes.push({type:"rect",xref:"x",yref:"paper",x0:selectedSegment.x0,x1:selectedSegment.x1,y0:klineBottom,y1:1,fillcolor:STATE_TINT[selectedSegment.state]||"rgba(20,86,217,.10)",line:{width:0},layer:"below"});
+      layout.shapes.push({type:"line",xref:"x",yref:"paper",x0:selectedDate,x1:selectedDate,y0:0,y1:1,line:{color:"#1456d9",width:2,dash:"dot"}});
+      selectedVersions.forEach((versionId,index)=>{
+        const axisIndex=index+2,domainStart=bottom+(count-index-1)*(stripHeight+gap),catalog=availableVersions.find(item=>item.id===versionId),label=catalog?.label||versionId.toUpperCase(),segments=buildSegments(versionId);
+        traces.push({type:"bar",x:segments.map(segment=>segment.midpoint),y:segments.map(()=>1),width:segments.map(segment=>segment.width),base:0,customdata:segments.map(segment=>[segment.versionId,STATE_TEXT[segment.state]||segment.state,segment.start,segment.end,segment.duration,segment.calculationVersion,label,segment.x0,segment.x1,segment.state]),xaxis:"x",yaxis:`y${axisIndex}`,marker:{color:segments.map(segment=>STATE_COLOR[segment.state]),line:{color:"rgba(255,255,255,.82)",width:1}},meta:{role:"regime-segment"},hovertemplate:"<b>%{customdata[6]} · %{customdata[1]}</b><br>区间：%{customdata[2]} 至 %{customdata[3]}<br>持续：%{customdata[4]} 天<br>算法：%{customdata[5]}<extra></extra>",name:label});
+        layout[`yaxis${axisIndex}`]={domain:[domainStart,domainStart+stripHeight],range:[0,1],showticklabels:false,showgrid:false,zeroline:false,fixedrange:true};
+        layout.annotations.push({xref:"paper",yref:"paper",x:-0.012,y:domainStart+stripHeight/2,text:label,showarrow:false,xanchor:"right",font:{size:11,color:"#667085"}});
+        if(selectedSegment?.versionId===versionId)layout.shapes.push({type:"rect",xref:"x",yref:"paper",x0:selectedSegment.x0,x1:selectedSegment.x1,y0:domainStart,y1:domainStart+stripHeight,fillcolor:"rgba(20,86,217,.08)",line:{color:"#1456d9",width:3},layer:"above"});
+      });
+      const renderTask=Plotly.react("chart",traces,layout,{responsive:true,displayModeBar:true,displaylogo:false,scrollZoom:true,modeBarButtonsToRemove:["select2d","lasso2d","autoScale2d"]});
+      const chart=byId("chart");if(chart.removeAllListeners){chart.removeAllListeners("plotly_click");chart.removeAllListeners("plotly_relayout");}Promise.resolve(renderTask).then(()=>bindSegmentClicks(chart));chart.on("plotly_relayout",event=>{const next=event["xaxis.range"]||[event["xaxis.range[0]"],event["xaxis.range[1]"]];if(next[0]&&next[1])viewRange=next;});
+      document.querySelectorAll('.range-picker button').forEach(button=>button.classList.toggle("selected",Number(button.dataset.days)===rangeDays));
+    }
+    async function loadComparison(versions=null,resetDate=true){
+      showMessage("正在加载版本数据...");
+      try{const query=versions?.length?`?versions=${encodeURIComponent(versions.join(","))}`:"",response=await fetch(`/api/compare${query}`),data=await response.json();if(!response.ok)throw new Error(data.detail||"版本数据加载失败");availableVersions=data.available_versions||[];selectedVersions=data.selected_versions||[];days=data.days||[];if(!days.length)throw new Error("没有可对比的数据");renderVersionPicker();byId("selectedDateInput").min=dateText(days[0].timestamp);byId("selectedDateInput").max=dateText(days.at(-1).timestamp);if(resetDate||!days.some(day=>dateText(day.timestamp)===selectedDate))selectedDate=dateText(days.at(-1).timestamp);if(selectedSegment){const matching=buildSegments(selectedSegment.versionId).find(segment=>segmentKey(segment)===segmentKey(selectedSegment));selectedSegment=matching||null;}viewRange=windowRange(selectedDate);byId("summary").textContent=`${days.length} 天 · ${selectedVersions.length} 个版本`;byId("selectedDate").textContent=selectedDate;byId("selectedDateInput").value=selectedDate;updateSegmentSelection();updateSidePanel();updateDayButtons();renderChart();showMessage("");}catch(error){showMessage(error.message,true);}
+    }
+    document.querySelectorAll('.range-picker button').forEach(button=>button.addEventListener("click",()=>{rangeDays=Number(button.dataset.days);viewRange=windowRange(selectedDate);renderChart();}));
+    byId("selectedDateInput").addEventListener("change",event=>setSelectedDate(event.target.value,false));
+    function isEditableTarget(target){return target instanceof HTMLElement&&(target.isContentEditable||["INPUT","SELECT","TEXTAREA"].includes(target.tagName));}
+    byId("previousDay").addEventListener("click",()=>moveDay(-1));byId("nextDay").addEventListener("click",()=>moveDay(1));byId("clearSegment").addEventListener("click",clearSegment);document.addEventListener("keydown",event=>{if(event.defaultPrevented||event.altKey||event.ctrlKey||event.metaKey||event.shiftKey||isEditableTarget(event.target))return;if(event.key==="Escape"&&selectedSegment){event.preventDefault();clearSegment();}else if(event.key==="ArrowLeft"){event.preventDefault();selectedSegment?moveSegment(-1):moveDay(-1);}else if(event.key==="ArrowRight"){event.preventDefault();selectedSegment?moveSegment(1):moveDay(1);}});
+    loadComparison();
+  </script>
+</body>
+</html>

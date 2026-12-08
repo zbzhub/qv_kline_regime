@@ -1,0 +1,40 @@
+services:
+  btc-kline-daily-labeler:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: btc-kline-daily-labeler
+    restart: unless-stopped
+    environment:
+      TZ: Asia/Shanghai
+    env_file:
+      - ./runtime/config/lark.env
+    command:
+      - python
+      - -m
+      - daily_labeler
+      - serve
+      - --database-config
+      - /app/config/database.toml
+      - --service-config
+      - /app/config/service.toml
+      - --runtime-dir
+      - /app/runtime
+    volumes:
+      - ./runtime/config:/app/config:ro
+      - ./runtime/status:/app/runtime
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -m
+        - daily_labeler
+        - health
+        - --status-file
+        - /app/runtime/status.json
+        - --max-age-seconds
+        - "180"
+      interval: 30s
+      timeout: 8s
+      retries: 5
+      start_period: 45s

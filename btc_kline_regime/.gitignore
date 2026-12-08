@@ -1,0 +1,11 @@
+/.venv/
+/data/
+/outputs/
+/runtime/
+/configs/database.toml
+/configs/sync.toml
+/.pytest_cache/
+/.coverage
+/htmlcov/
+**/__pycache__/
+*.py[cod]

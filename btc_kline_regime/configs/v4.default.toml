@@ -1,0 +1,52 @@
+[model]
+algorithm = "v4"
+version = "v4.0.0"
+
+[data]
+symbol = "BTCUSDT"
+market = "spot"
+interval = "1d"
+source = "binance"
+history_start_date = "2017-08-17"
+label_start_date = "2021-01-01"
+
+[segmentation]
+atr_window = 14
+volatility_window = 21
+signal_window = 10
+semantic_window = 14
+semantic_side_days = 7
+width_reference_windows = [7, 14, 28, 56, 112]
+min_segment_days = 7
+pelt_penalty = 7.5
+pivot_atr_multiplier = 2.4
+pivot_min_return = 0.025
+strong_pivot_atr = 3.5
+trend_end_incoming_atr_min = 8.0
+trend_end_reversal_atr_min = 2.2
+trend_end_persistence_days = 10
+pivot_snap_days = 5
+boundary_merge_score = 0.62
+merge_feature_delta_max = 0.12
+semantic_dq_delta_min = 0.18
+semantic_w_delta_min = 0.20
+semantic_boundary_score_min = 0.50
+heterogeneity_min_days = 21
+heterogeneity_delta_min = 0.18
+heterogeneity_confidence_min = 0.55
+
+[classification]
+direction_score_min = 0.50
+direction_atr_min = 1.50
+direction_t_min = 0.80
+direction_er_aux_min = 0.20
+unilateral_quality_min = 0.65
+unilateral_er_min = 0.38
+unilateral_adverse_max = 0.65
+wide_width_score = 0.60
+strong_move_return_min = 0.08
+strong_move_atr_min = 2.40
+strong_move_daily_log_return_min = 0.006
+strong_move_direction_score_min = 0.60
+confidence_scale_fraction = 0.25
+open_segment_confidence_cap = 0.58

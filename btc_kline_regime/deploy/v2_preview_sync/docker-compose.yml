@@ -1,0 +1,45 @@
+services:
+  btc-kline-regime-v25-sync:
+    build:
+      context: ../..
+      dockerfile: deploy/v2_preview_sync/Dockerfile
+    container_name: btc-kline-regime-v25-sync
+    restart: unless-stopped
+    environment:
+      TZ: Asia/Shanghai
+    env_file:
+      - ./runtime/config/lark.env
+    command:
+      - python
+      - /app/scripts/run_v2_preview_sync.py
+      - --config
+      - /app/configs/v2.5.closed_daily.toml
+      - --database-config
+      - /app/config/database.toml
+      - --schedule-config
+      - /app/configs/preview_sync.production.toml
+      - --lark-config
+      - /app/configs/preview_sync.production.toml
+      - --runtime-dir
+      - /app/runtime
+      - --algorithm-column
+      - regime_algorithm_1
+    volumes:
+      - ./runtime/data:/app/runtime/data
+      - ./runtime/outputs:/app/runtime/outputs
+      - ./runtime/config/database.toml:/app/config/database.toml:ro
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - /app/scripts/check_preview_sync_health.py
+        - --status-file
+        - /app/runtime/outputs/preview_sync_status.json
+        - --schedule-config
+        - /app/configs/preview_sync.production.toml
+        - --grace-hours
+        - "2"
+      interval: 1m
+      timeout: 10s
+      retries: 3
+      start_period: 3m

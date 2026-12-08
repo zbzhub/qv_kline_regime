@@ -1,0 +1,18 @@
+[model]
+name = "btc_kline_regime"
+version = "v2.4.0-direction-candidate"
+algorithm = "v2"
+
+[direction_priority]
+enabled = true
+short_weight = 0.20
+medium_weight = 0.40
+long_weight = 0.40
+swing_weight = 0.00
+di_weight = 0.00
+up_score_threshold = 40.0
+down_score_threshold = 20.0
+evidence_threshold = 40.0
+move_atr_min = 0.40
+vote_agreement_min = 0.60
+confirmation_days = 2

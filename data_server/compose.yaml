@@ -1,0 +1,25 @@
+services:
+  regime-sync:
+    image: qv-kline-regime-sync:local
+    build: ./regime-sync
+    profiles: [jobs]
+    environment:
+      SOURCE_REGIME_PG_DSN: "${SOURCE_REGIME_PG_DSN:-}"
+      TARGET_REGIME_PG_DSN: "${TARGET_REGIME_PG_DSN:-}"
+      REGIME_SYNC_STATUS_PATH: /state/regime-sync-status.json
+      TZ: Asia/Shanghai
+    volumes:
+      - ./state:/state
+
+  btc-kline-backfill:
+    image: qv-kline-regime-sync:local
+    entrypoint: [python, /app/backfill_btc_daily.py]
+    profiles: [jobs]
+    environment:
+      TARGET_REGIME_PG_DSN: "${TARGET_REGIME_PG_DSN:-}"
+      CANONICAL_ROOT: /canonical
+      BTC_KLINE_BACKFILL_STATUS_PATH: /state/btc-kline-backfill-status.json
+      TZ: Asia/Shanghai
+    volumes:
+      - ./state:/state
+      - "${CANONICAL_ROOT:-./canonical}:/canonical:ro"

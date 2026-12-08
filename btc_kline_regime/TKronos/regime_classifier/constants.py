@@ -1,0 +1,37 @@
+from __future__ import annotations
+
+REGIME_LABELS = [
+    "UNILATERAL_UP",
+    "CHOPPY_UP",
+    "NARROW_RANGE",
+    "WIDE_RANGE",
+    "UNILATERAL_DOWN",
+    "CHOPPY_DOWN",
+]
+
+REGIME_NAMES_ZH = {
+    "UNILATERAL_UP": "单边上涨",
+    "CHOPPY_UP": "震荡上涨",
+    "NARROW_RANGE": "窄幅震荡",
+    "WIDE_RANGE": "宽幅震荡",
+    "UNILATERAL_DOWN": "单边下跌",
+    "CHOPPY_DOWN": "震荡下跌",
+}
+
+REGIME_COLORS = {
+    "UNILATERAL_UP": "#16a36a",
+    "CHOPPY_UP": "#7bc67b",
+    "NARROW_RANGE": "#4c78a8",
+    "WIDE_RANGE": "#f2b134",
+    "UNILATERAL_DOWN": "#d64550",
+    "CHOPPY_DOWN": "#e58b8f",
+}
+
+MODEL_ID = "NeoQuasar/Kronos-small"
+TOKENIZER_ID = "NeoQuasar/Kronos-Tokenizer-base"
+MODEL_REVISION = "901c26c1332695a2a8f243eb2f37243a37bea320"
+TOKENIZER_REVISION = "0e0117387f39004a9016484a186a908917e22426"
+
+DEFAULT_LOOKBACK = 240
+DEFAULT_VALIDATION_START = "2025-04-08"
+DEFAULT_TEST_START = "2025-11-22"

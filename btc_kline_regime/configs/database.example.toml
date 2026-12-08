@@ -1,0 +1,8 @@
+[postgres]
+# Copy this file to the deployment runtime config directory. Do not commit real credentials.
+host = "127.0.0.1"
+port = 5432
+database = "nextalpha"
+user = "nextalpha"
+password_env = "KLINE_REGIME_DB_PASSWORD"
+connect_timeout_seconds = 15

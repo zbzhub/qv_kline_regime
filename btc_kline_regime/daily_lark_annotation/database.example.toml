@@ -1,0 +1,7 @@
+[postgres]
+host = "postgres.example.internal"
+port = 5432
+database = "nextalpha"
+user = "nextalpha"
+password_env = "POSTGRES_PASSWORD"
+connect_timeout_seconds = 15

@@ -1,0 +1,23 @@
+[lark]
+app_id_env = "LARK_APP_ID"
+app_secret_env = "LARK_APP_SECRET"
+chat_id = "oc_replace_with_target_chat_id"
+initial_assignee_open_id = "ou_replace_with_initial_assignee_open_id"
+reviewer_open_id = "ou_replace_with_reviewer_open_id"
+domain = "https://open.larksuite.com"
+
+[schedule]
+timezone = "Asia/Shanghai"
+past_24h_initial_time = "14:30"
+past_24h_reminder_time = "15:00"
+past_7d_initial_time = "14:30"
+past_7d_reminder_time = "15:00"
+past_30d_initial_time = "14:30"
+past_30d_reminder_time = "15:00"
+group_b_initial_time = "09:00"
+group_b_reminder_time = "09:30"
+poll_seconds = 30
+
+# Enable B only with an explicit first dispatch date (local timezone).
+# label_groups = ["A", "B"]
+# group_b_start_date = "2026-11-10"

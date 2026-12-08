@@ -1,0 +1,6 @@
+[schedule]
+timezone = "Asia/Shanghai"
+daily_time = "08:30"
+run_on_start = false
+retry_seconds = 300
+freshness_retry_seconds = 5

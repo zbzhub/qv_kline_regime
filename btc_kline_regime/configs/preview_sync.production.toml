@@ -1,0 +1,12 @@
+[schedule]
+timezone = "Asia/Shanghai"
+daily_time = "08:30"
+run_on_start = false
+retry_seconds = 300
+freshness_retry_seconds = 5
+
+[lark]
+app_id_env = "LARK_APP_ID"
+app_secret_env = "LARK_APP_SECRET"
+chat_id_env = "LARK_CHAT_ID"
+domain = "https://open.larksuite.com"

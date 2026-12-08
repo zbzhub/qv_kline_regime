@@ -1,0 +1,6 @@
+[schedule]
+# Beijing time. Production runs only at the configured time; do not backfill on restart.
+timezone = "Asia/Shanghai"
+daily_time = "08:10"
+run_on_start = false
+retry_seconds = 300

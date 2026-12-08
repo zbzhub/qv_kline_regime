@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BTC K线形态标注</title>
+  <script src="/assets/plotly.min.js"></script>
+  <style>
+    :root { --ink:#172033; --muted:#667085; --line:#d9e1ea; --base:#f4f7fb; --paper:#fff; --blue:#1456d9; --green:#087f5b; --red:#c23b3b; --amber:#a65f00; }
+    * { box-sizing:border-box; }
+    body { margin:0; min-width:1180px; background:var(--base); color:var(--ink); font:14px/1.45 "Microsoft YaHei", Arial, sans-serif; }
+    header { min-height:62px; display:flex; align-items:center; justify-content:space-between; gap:18px; padding:11px 26px; background:#172033; color:#fff; }
+    h1 { margin:0; font-size:18px; font-weight:650; white-space:nowrap; }
+    h2 { margin:0 0 10px; font-size:15px; }
+    h3 { margin:16px 0 8px; color:var(--muted); font-size:12px; font-weight:650; }
+    input, select, textarea, button { font:inherit; }
+    input, select, textarea { border:1px solid var(--line); border-radius:4px; background:#fff; color:var(--ink); }
+    input, select { height:34px; padding:0 9px; }
+    textarea { width:100%; min-height:54px; padding:8px; resize:vertical; }
+    button { min-height:34px; padding:0 11px; border:1px solid #bac7d7; border-radius:4px; background:#fff; color:var(--ink); cursor:pointer; }
+    button:hover { border-color:var(--blue); color:var(--blue); }
+    button.primary, button.selected { border-color:var(--blue); background:var(--blue); color:#fff; }
+    button:disabled { cursor:not-allowed; opacity:.45; }
+    .toolbar, .range-toolbar { display:flex; align-items:center; gap:8px; }
+    .toolbar { flex-wrap:wrap; justify-content:flex-end; }
+    .toolbar input:first-child { width:185px; }
+    .toolbar select { min-width:150px; }
+    main { display:grid; grid-template-columns:minmax(760px, 1fr) 330px; gap:14px; max-width:1920px; margin:0 auto; padding:14px 16px 24px; }
+    .surface { border:1px solid var(--line); border-radius:6px; background:var(--paper); }
+    .chart-area { min-height:890px; padding:14px; }
+    .chart-head { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:0 6px 8px; }
+    .chart-head h2 { margin:0; }
+    .range-toolbar button { min-width:48px; }
+    .chart-tools { display:flex; align-items:center; gap:8px; }
+    .icon-button { width:34px; padding:0; font-size:18px; line-height:1; }
+    #chart { height:760px; }
+    .caption { display:flex; justify-content:space-between; margin:3px 6px 0; color:var(--muted); font-size:12px; }
+    .annotation-summary { margin:14px 6px 0; padding-top:12px; border-top:1px solid var(--line); }
+    .annotation-summary h3 { margin:0 0 8px; color:var(--ink); font-size:13px; }
+    .annotation-list { display:flex; flex-wrap:wrap; gap:8px; min-height:34px; }
+    .annotation-item { min-width:155px; padding:7px 9px; border-left:3px solid var(--blue); background:#eef4ff; font-size:12px; }
+    .annotation-item .name { color:var(--muted); }
+    .empty { color:var(--muted); font-size:12px; padding:7px 0; }
+    aside { padding:18px; }
+    .note { margin:0 0 12px; color:var(--muted); font-size:12px; }
+    .meta { display:grid; grid-template-columns:1fr 1fr; gap:8px; padding-bottom:12px; border-bottom:1px solid var(--line); }
+    .meta span { color:var(--muted); font-size:12px; }
+    .meta strong { display:block; margin-top:2px; font-size:13px; font-weight:650; }
+    .meta .wide { grid-column:span 2; }
+    .model-state { display:flex; align-items:center; gap:6px; }
+    .state-swatch { width:9px; height:9px; border-radius:2px; background:#d9e1ea; }
+    .choices { display:grid; gap:7px; }
+    .choices.three { grid-template-columns:repeat(3, 1fr); }
+    .choices.two { grid-template-columns:repeat(2, 1fr); }
+    .choices.six { grid-template-columns:repeat(2, 1fr); }
+    .choices button { padding:7px 6px; }
+    #stateChoices button { min-height:44px; border-left:4px solid var(--state-color); text-align:left; }
+    .field { display:flex; align-items:center; gap:8px; margin-top:10px; }
+    .field label { min-width:84px; color:var(--muted); }
+    .checks { display:grid; grid-template-columns:1fr 1fr; gap:7px 9px; }
+    .checks label { display:flex; align-items:center; gap:5px; font-size:13px; }
+    .checks input { width:15px; height:15px; }
+    .state { margin-top:10px; padding:9px 10px; border-left:3px solid var(--blue); background:#eef4ff; color:var(--blue); font-weight:650; }
+    .actions { display:flex; gap:8px; margin-top:18px; }
+    .actions button { flex:1; }
+    .notice { min-height:20px; margin-top:10px; color:var(--muted); font-size:12px; }
+    .error { color:var(--red); }
+    .hidden { display:none !important; }
+    body.chart-fullscreen { overflow:hidden; }
+    .chart-area.expanded { position:fixed; z-index:1000; inset:0; width:auto; height:100vh; min-height:0; overflow:auto; border:0; border-radius:0; padding:20px; }
+    .chart-area.expanded #chart { height:calc(100vh - 175px); min-height:700px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>BTC K线形态标注</h1>
+    <div class="toolbar">
+      <input id="annotator" placeholder="填写姓名，例如 buzhan" aria-label="标注人">
+      <select id="algorithmVersion" aria-label="算法版本" disabled><option value="v2">V2</option></select>
+      <input id="historyDate" type="date" min="2021-01-01" aria-label="跳转到历史观察日">
+      <button id="jumpDate">跳转</button>
+      <button id="loadHistory" class="primary">加载历史K线</button>
+      <button id="previousDay" disabled>上一天</button>
+      <button id="nextDay" disabled>下一天</button>
+    </div>
+  </header>
+  <main>
+    <section id="chartWorkspace" class="surface chart-area">
+      <div class="chart-head">
+        <h2>历史K线与形态</h2>
+        <div class="chart-tools">
+          <div class="range-toolbar" aria-label="K线窗口">
+            <button data-days="30">30天</button><button data-days="90">90天</button><button data-days="180">180天</button><button data-days="365">1年</button><button data-days="0" class="selected">全部</button>
+          </div>
+          <button id="fullscreenChart" class="icon-button" title="全屏显示K线窗口" aria-label="全屏显示K线窗口">⛶</button>
+        </div>
+      </div>
+      <div id="chart"></div>
+      <div class="caption"><span>点击K线、每日形态或人工标注带可切换右侧观察日。</span><span id="progress">请填写姓名并加载历史K线</span></div>
+      <section class="annotation-summary">
+        <h3 id="annotationTitle">该日人工标注</h3>
+        <div id="annotationList" class="annotation-list"><span class="empty">选择一根K线后显示已有标注。</span></div>
+      </section>
+    </section>
+    <aside class="surface">
+      <h2>协作标注</h2>
+      <p class="note">先在左侧选择观察日，再在此处提交。提交后不可直接覆盖；已有用户标注会显示在图表下方。</p>
+      <div class="meta">
+        <div><span>观察日</span><strong id="asOf">-</strong></div>
+        <div><span>标的 / 周期</span><strong id="instrument">-</strong></div>
+        <div><span>上下文</span><strong id="visibleDays">-</strong></div>
+        <div><span>算法版本</span><strong id="modelVersion">-</strong></div>
+        <div><span>原始形态</span><strong class="model-state"><i id="modelRawStateSwatch" class="state-swatch"></i><span id="modelRawState">-</span></strong></div>
+        <div><span>稳定形态</span><strong class="model-state"><i id="modelStateSwatch" class="state-swatch"></i><span id="modelState">-</span></strong></div>
+        <div class="wide"><span>当日状态事件</span><strong id="modelEvent">-</strong></div>
+        <div class="wide"><span>标注进度</span><strong id="taskKind">-</strong></div>
+      </div>
+      <section id="labelForm">
+        <h3>选择形态</h3>
+        <div class="choices six" id="stateChoices">
+          <button data-state="UNILATERAL_UP" style="--state-color:#16835d">单边上涨</button>
+          <button data-state="CHOPPY_UP" style="--state-color:#60a561">震荡上涨</button>
+          <button data-state="NARROW_RANGE" style="--state-color:#3e78b2">窄幅震荡</button>
+          <button data-state="WIDE_RANGE" style="--state-color:#d19a2a">宽幅震荡</button>
+          <button data-state="CHOPPY_DOWN" style="--state-color:#d06c67">震荡下跌</button>
+          <button data-state="UNILATERAL_DOWN" style="--state-color:#b93645">单边下跌</button>
+        </div>
+        <div id="finalState" class="state">请先从左侧选择观察日</div>
+        <div class="actions"><button id="submitTask" class="primary" disabled>提交标注</button></div>
+        <div id="notice" class="notice"></div>
+      </section>
+    </aside>
+  </main>
+  <script>
+    const STATE_TEXT={UNILATERAL_UP:"单边上涨",CHOPPY_UP:"震荡上涨",NARROW_RANGE:"窄幅震荡",WIDE_RANGE:"宽幅震荡",UNILATERAL_DOWN:"单边下跌",CHOPPY_DOWN:"震荡下跌"};
+    const COMPONENTS_FROM_STATE={UNILATERAL_UP:["UP","UNILATERAL"],CHOPPY_UP:["UP","CHOPPY"],NARROW_RANGE:["FLAT","NARROW"],WIDE_RANGE:["FLAT","WIDE"],CHOPPY_DOWN:["DOWN","CHOPPY"],UNILATERAL_DOWN:["DOWN","UNILATERAL"]};
+    const STATE_COLOR={UNILATERAL_UP:"#16835d",CHOPPY_UP:"#60a561",NARROW_RANGE:"#3e78b2",WIDE_RANGE:"#d19a2a",CHOPPY_DOWN:"#d06c67",UNILATERAL_DOWN:"#b93645",UNLABELED:"#d9e1ea",CONFLICT:"#9a5b13",DATA_ISSUE:"#667085"};
+    const byId=id=>document.getElementById(id);
+    let historyDays=[],availableVersions=[],selectedAlgorithmVersion="v2",current=null,selectedDate=null,selectedState=null,submitted=false,rangeDays=0,viewRange=null;
+    const person=()=>byId("annotator").value.trim();
+    const message=(text,error=false)=>{const node=byId("notice");node.textContent=text;node.classList.toggle("error",error);};
+    const mark=(selector,key,value)=>document.querySelectorAll(selector).forEach(node=>node.classList.toggle("selected",node.dataset[key]===value));
+    const dateText=value=>String(value).slice(0,10);
+    const escapeHtml=value=>String(value??"").replace(/[&<>"']/g,character=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[character]));
+
+    function resetForm(){
+      current=null;selectedState=null;submitted=false;
+      byId("finalState").textContent="请选择一个形态";byId("modelVersion").textContent="-";byId("modelRawState").textContent="-";byId("modelRawStateSwatch").style.background="#d9e1ea";byId("modelState").textContent="-";byId("modelStateSwatch").style.background="#d9e1ea";byId("modelEvent").textContent="-";
+      mark("#stateChoices button","state",null);byId("submitTask").disabled=true;
+    }
+    function chooseState(next){selectedState=next;mark("#stateChoices button","state",selectedState);byId("finalState").textContent=`当前标签：${STATE_TEXT[selectedState]}`;byId("submitTask").disabled=!current||submitted;}
+    function humanState(day){
+      if(day.adjudicated_state)return day.adjudicated_state;
+      if(!day.annotation_count)return "UNLABELED";
+      if(day.human_states.length===1)return day.human_states[0];
+      return day.human_states.length?"CONFLICT":"DATA_ISSUE";
+    }
+    function humanText(day){
+      if(day.adjudicated_state)return `复核：${STATE_TEXT[day.adjudicated_state]}`;
+      if(!day.annotation_count)return "未标注";
+      if(day.human_states.length===1)return `${day.annotation_count} 人：${STATE_TEXT[day.human_states[0]]}`;
+      return day.human_states.length?`${day.annotation_count} 人：存在分歧`:`${day.annotation_count} 人：数据异常`;
+    }
+    function modelEventText(day){
+      if(!day)return "-";
+      if(day.model_change_reason==="NARROW_RANGE_PROTECTED")return "极窄区间保护：保持窄幅震荡";
+      if(day.model_pending_state)return `待确认：${STATE_TEXT[day.model_pending_state]||day.model_pending_state}`;
+      if(day.model_state_changed)return "状态确认切换";
+      if(day.model_raw_state!==day.model_stable_state)return "原始与稳定状态不一致，维持稳定状态";
+      return "无状态切换";
+    }
+    function setModelState(date){const day=historyDays.find(item=>dateText(item.timestamp)===date),raw=day?.model_raw_state,stable=day?.model_stable_state,version=availableVersions.find(item=>item.id===selectedAlgorithmVersion);byId("modelVersion").textContent=day?`${version?.label||selectedAlgorithmVersion.toUpperCase()} / ${day.calculation_version}`:"-";byId("modelRawState").textContent=STATE_TEXT[raw]||"-";byId("modelRawStateSwatch").style.background=STATE_COLOR[raw]||"#d9e1ea";byId("modelState").textContent=STATE_TEXT[stable]||"-";byId("modelStateSwatch").style.background=STATE_COLOR[stable]||"#d9e1ea";byId("modelEvent").textContent=modelEventText(day);}
+    function populateVersions(data){
+      availableVersions=data.available_versions||[];selectedAlgorithmVersion=data.selected_algorithm_version||data.default_algorithm_version||selectedAlgorithmVersion;
+      const select=byId("algorithmVersion");select.innerHTML="";availableVersions.forEach(version=>{const option=document.createElement("option");option.value=version.id;option.textContent=`${version.label}（${version.latest_calculation_version}）`;select.appendChild(option);});select.value=selectedAlgorithmVersion;select.disabled=availableVersions.length<2;
+    }
+    async function initializeVersions(){
+      try{const response=await fetch("/api/status");const data=await response.json();if(!response.ok)throw new Error(data.detail||"算法版本加载失败");populateVersions(data);}catch(error){message(error.message,true);}
+    }
+    function windowRange(endDate){
+      const first=historyDays[0]?.timestamp,last=endDate||historyDays.at(-1)?.timestamp;if(!first||!last)return [null,null];
+      if(!rangeDays)return [first,last];const start=new Date(`${dateText(last)}T00:00:00Z`);start.setUTCDate(start.getUTCDate()-rangeDays+1);return [start.toISOString(),last];
+    }
+    function ensureDateVisible(date){const range=viewRange||windowRange(historyDays.at(-1)?.timestamp),target=Date.parse(`${date}T00:00:00Z`),start=Date.parse(range[0]),end=Date.parse(range[1]);if(!Number.isFinite(target)||target>=start&&target<=end)return;const first=Date.parse(historyDays[0].timestamp),last=Date.parse(historyDays.at(-1).timestamp),span=end-start;let nextStart=target>end?target-span:target,nextEnd=target>end?target:target+span;if(nextStart<first){nextStart=first;nextEnd=Math.min(last,first+span);}if(nextEnd>last){nextEnd=last;nextStart=Math.max(first,last-span);}viewRange=[new Date(nextStart).toISOString(),new Date(nextEnd).toISOString()];}
+    function renderChart(){
+      if(!historyDays.length){byId("chart").innerHTML="";return;}
+      const times=historyDays.map(day=>day.timestamp),selected=selectedDate||times.at(-1),range=viewRange||windowRange(times.at(-1));
+      const candle={type:"candlestick",x:times,open:historyDays.map(day=>day.open),high:historyDays.map(day=>day.high),low:historyDays.map(day=>day.low),close:historyDays.map(day=>day.close),increasing:{line:{color:"#087f5b"}},decreasing:{line:{color:"#c23b3b"}},hovertemplate:"%{x}<br>开 %{open:.2f}<br>高 %{high:.2f}<br>低 %{low:.2f}<br>收 %{close:.2f}<extra></extra>",name:"BTC 日K"};
+      const model={type:"scatter",mode:"markers",x:times,y:times.map(()=>0.5),xaxis:"x2",yaxis:"y2",marker:{symbol:"square",size:14,color:historyDays.map(day=>STATE_COLOR[day.model_stable_state])},customdata:historyDays.map(day=>[STATE_TEXT[day.model_stable_state],day.calculation_version]),hovertemplate:"%{x|%Y-%m-%d}<br>每日形态：%{customdata[0]}<br>算法：%{customdata[1]}<extra></extra>",name:"每日形态"};
+      const human={type:"scatter",mode:"markers",x:times,y:times.map(()=>0.5),xaxis:"x3",yaxis:"y3",marker:{symbol:"square",size:14,color:historyDays.map(day=>STATE_COLOR[humanState(day)])},customdata:historyDays.map(day=>humanText(day)),hovertemplate:"%{x|%Y-%m-%d}<br>人工标注：%{customdata}<extra></extra>",name:"人工标注"};
+      const chartHeight=byId("chartWorkspace").classList.contains("expanded")?Math.max(700,window.innerHeight-175):760;
+      const layout={height:chartHeight,margin:{l:58,r:20,t:24,b:42},paper_bgcolor:"#fff",plot_bgcolor:"#fff",showlegend:false,hovermode:"x",xaxis:{domain:[0,1],anchor:"y",range,showgrid:true,gridcolor:"#edf1f5",rangeslider:{visible:false}},yaxis:{domain:[0.20,1],side:"right",showgrid:true,gridcolor:"#edf1f5",tickprefix:"$"},xaxis2:{domain:[0,1],anchor:"y2",matches:"x",showticklabels:false},yaxis2:{domain:[0.105,0.155],range:[0,1],showticklabels:false,showgrid:false,title:{text:"每日形态",font:{size:11,color:"#667085"}}},xaxis3:{domain:[0,1],anchor:"y3",matches:"x",showticklabels:false},yaxis3:{domain:[0.01,0.06],range:[0,1],showticklabels:false,showgrid:false,title:{text:"人工标注",font:{size:11,color:"#667085"}}},shapes:[{type:"line",xref:"x",yref:"paper",x0:selected,x1:selected,y0:0,y1:1,line:{color:"#1456d9",width:2,dash:"dot"}}],annotations:[{xref:"x",yref:"paper",x:selected,y:1.02,text:"观察日",showarrow:false,font:{color:"#1456d9",size:11}}]};
+      Plotly.react("chart",[candle,model,human],layout,{responsive:true,displayModeBar:true,displaylogo:false,modeBarButtonsToRemove:["select2d","lasso2d","autoScale2d"]});
+      const chart=byId("chart");if(chart.removeAllListeners){chart.removeAllListeners("plotly_click");chart.removeAllListeners("plotly_relayout");}chart.on("plotly_click",event=>{const point=event.points?.[0];if(point?.x)selectDate(dateText(point.x),false);});chart.on("plotly_relayout",event=>{const nextRange=event["xaxis.range"]||[event["xaxis.range[0]"],event["xaxis.range[1]"]];if(nextRange[0]&&nextRange[1])viewRange=nextRange;});
+      mark(".range-toolbar button","days",String(rangeDays));
+    }
+    async function loadHistory(selectLatest=true){
+      if(!person()){message("请先填写姓名。",true);return false;}message("正在加载历史K线...");
+      try{const query=new URLSearchParams({annotator:person(),algorithm_version:byId("algorithmVersion").value||selectedAlgorithmVersion});const response=await fetch(`/api/history?${query}`);const data=await response.json();if(!response.ok)throw new Error(data.detail||"历史K线加载失败");populateVersions(data);historyDays=data.days||[];if(!historyDays.length)throw new Error("没有可展示的历史K线");byId("historyDate").min=data.annotation_start_date;byId("historyDate").max=dateText(historyDays.at(-1).timestamp);const selectedExists=historyDays.some(day=>dateText(day.timestamp)===selectedDate);if(selectLatest||!selectedExists)selectedDate=dateText(historyDays.at(-1).timestamp);viewRange=windowRange(selectLatest?historyDays.at(-1).timestamp:selectedDate);renderChart();const version=availableVersions.find(item=>item.id===selectedAlgorithmVersion);byId("progress").textContent=`${historyDays.length} 个可标注日 · ${version?.label||selectedAlgorithmVersion.toUpperCase()}`;message("点击任意K线或下方状态带开始标注。");if(selectLatest)await selectDate(selectedDate,false);return true;}catch(error){message(error.message,true);return false;}
+    }
+    async function selectDate(date,focus=true){
+      if(!person()){message("请先填写姓名。",true);return;}if(!historyDays.length){const loaded=await loadHistory(false);if(!loaded)return;}
+      resetForm();selectedDate=date;if(focus)viewRange=windowRange(date);byId("historyDate").value=date;updateDayButtons();renderChart();message("正在加载观察日...");
+      try{const query=new URLSearchParams({annotator:person(),as_of_date:date,algorithm_version:selectedAlgorithmVersion});const response=await fetch(`/api/tasks/by-date?${query}`);const data=await response.json();if(!response.ok)throw new Error(data.detail||"观察日加载失败");current=data.task;const sample=current.sample;byId("asOf").textContent=dateText(sample.as_of_time);byId("instrument").textContent=`${sample.symbol} / ${sample.interval}`;byId("visibleDays").textContent=`${sample.shown_days} / ${sample.visible_days} 日`;setModelState(dateText(sample.as_of_time));byId("taskKind").textContent=sample.progress?`${sample.progress.completed} / ${sample.progress.total}`:"-";submitted=Boolean(sample.already_labeled);if(submitted){byId("submitTask").disabled=true;message("当前用户已标注该日，下面展示保存结果。");}else message("请选择一个形态后提交。");await loadAnnotations();}catch(error){message(error.message,true);}
+    }
+    async function loadAnnotations(){
+      if(!current)return;const box=byId("annotationList");byId("annotationTitle").textContent=`${dateText(current.sample.as_of_time)} 人工标注`;
+      try{const response=await fetch(`/api/samples/${encodeURIComponent(current.sample.sample_id)}/annotations`);const data=await response.json();if(!response.ok)throw new Error(data.detail||"人工标注读取失败");const annotations=data.annotations||[];if(!annotations.length){box.innerHTML='<span class="empty">该日暂时还没有人工标注。</span>';return;}box.innerHTML=annotations.map(item=>`<div class="annotation-item"><div><strong>${STATE_TEXT[item.final_state]||"数据异常"}</strong></div><div class="name">${escapeHtml(item.annotator)} · ${item.human_confidence==="CLEAR"?"明确":"不确定"}</div></div>`).join("");if(data.adjudication){const result=data.adjudication.ambiguous?"边界样本":STATE_TEXT[data.adjudication.final_state];box.innerHTML+=`<div class="annotation-item"><div><strong>复核：${result}</strong></div><div class="name">${escapeHtml(data.adjudication.reviewer)}</div></div>`;}}catch(error){box.innerHTML='<span class="empty">人工标注读取失败。</span>';message(error.message,true);}
+    }
+    function updateDayButtons(){const index=historyDays.findIndex(day=>dateText(day.timestamp)===selectedDate);byId("previousDay").disabled=index<=0;byId("nextDay").disabled=index<0||index>=historyDays.length-1;}
+    async function moveDay(offset){const index=historyDays.findIndex(day=>dateText(day.timestamp)===selectedDate);if(index<0){message("请先选择某一天。",true);return;}const target=historyDays[index+offset];if(!target){message(offset<0?"当前已经是最早日期。":"当前已经是最新日期。",true);updateDayButtons();return;}const targetDate=dateText(target.timestamp);ensureDateVisible(targetDate);await selectDate(targetDate,false);}
+    async function previousDay(){await moveDay(-1);}
+    async function nextDay(){await moveDay(1);}
+    async function changeAlgorithmVersion(){selectedAlgorithmVersion=byId("algorithmVersion").value;if(!person()||!historyDays.length){const version=availableVersions.find(item=>item.id===selectedAlgorithmVersion);message(`已选择${version?.label||selectedAlgorithmVersion.toUpperCase()}，填写姓名后加载历史K线。`);return;}const loaded=await loadHistory(false);if(loaded)await selectDate(selectedDate,false);}
+    async function submit(){
+      if(!current||submitted)return;if(!selectedState){message("请选择一个形态。",true);return;}const [direction,style]=COMPONENTS_FROM_STATE[selectedState];
+      const payload={sample_id:current.sample.sample_id,annotator:person(),direction,style,human_confidence:"CLEAR",secondary_state:null,is_transition:false,transition_start:null,reason_codes:[],data_issue:false,comment:""};
+      try{const response=await fetch("/api/annotations",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});const data=await response.json();if(!response.ok)throw new Error(data.detail||"提交失败");submitted=true;byId("submitTask").disabled=true;message("已保存。该日标注不可直接覆盖。");await loadAnnotations();await loadHistory(false);renderChart();}catch(error){message(error.message,true);}
+    }
+    byId("stateChoices").querySelectorAll("button").forEach(button=>button.addEventListener("click",()=>chooseState(button.dataset.state)));
+    function toggleChartFullscreen(){const workspace=byId("chartWorkspace"),button=byId("fullscreenChart"),expanded=workspace.classList.toggle("expanded");document.body.classList.toggle("chart-fullscreen",expanded);button.textContent=expanded?"×":"⛶";button.title=expanded?"退出K线全屏":"全屏显示K线窗口";button.setAttribute("aria-label",button.title);requestAnimationFrame(()=>historyDays.length&&Plotly.Plots.resize(byId("chart")));}
+    byId("algorithmVersion").addEventListener("change",changeAlgorithmVersion);byId("loadHistory").addEventListener("click",()=>loadHistory(true));byId("jumpDate").addEventListener("click",()=>{const date=byId("historyDate").value;if(date)selectDate(date,true);else message("请选择历史日期。",true);});byId("previousDay").addEventListener("click",previousDay);byId("nextDay").addEventListener("click",nextDay);byId("submitTask").addEventListener("click",submit);document.querySelectorAll(".range-toolbar button").forEach(button=>button.addEventListener("click",()=>{rangeDays=Number(button.dataset.days);viewRange=windowRange(historyDays.at(-1)?.timestamp);renderChart();}));byId("fullscreenChart").addEventListener("click",toggleChartFullscreen);document.addEventListener("keydown",event=>{if(event.key==="Escape"&&byId("chartWorkspace").classList.contains("expanded"))toggleChartFullscreen();});
+    initializeVersions();
+  </script>
+</body>
+</html>

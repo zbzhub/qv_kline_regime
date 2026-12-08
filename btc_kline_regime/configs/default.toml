@@ -1,0 +1,126 @@
+[model]
+name = "btc_kline_regime"
+version = "v2.3.3"
+algorithm = "v2"
+
+[data]
+source = "binance"
+market = "spot"
+symbol = "BTCUSDT"
+interval = "1d"
+timezone = "UTC"
+default_start_date = "2020-01-01"
+min_bars = 90
+recommended_bars = 800
+
+[windows]
+shape = 30
+trend_fast = 10
+trend_medium = 20
+trend_slow = 30
+trend_extended = 45
+trend_context = 60
+swing = 45
+volatility_fast = 7
+atr = 14
+adx = 14
+percentile = 730
+percentile_min_history = 60
+
+[trend]
+weight_fast = 0.20
+weight_medium = 0.30
+weight_slow = 0.50
+score_scale = 1.50
+raw_threshold = 24.0
+enter_threshold = 30.0
+exit_threshold = 15.0
+strong_threshold = 65.0
+strong_adx_min = 25.0
+vote_agreement_min = 0.75
+move_atr_min = 2.50
+er_min = 0.18
+adx_min = 18.0
+
+[adaptive_trend]
+short_fast_weight = 0.65
+short_medium_weight = 0.35
+medium_medium_weight = 0.35
+medium_slow_weight = 0.65
+long_slow_weight = 0.30
+long_extended_weight = 0.35
+long_context_weight = 0.35
+score_short_weight = 0.45
+score_medium_weight = 0.35
+score_long_weight = 0.20
+conflict_short_weight = 0.70
+conflict_medium_weight = 0.20
+conflict_long_weight = 0.10
+conflict_activation = 35.0
+evidence_threshold = 52.0
+move_atr_min = 1.40
+vote_agreement_min = 0.60
+structure_neutral_band = 15.0
+
+[monotonic]
+er_weight = 0.45
+adx_weight = 0.30
+r2_weight = 0.25
+enter_threshold = 65.0
+exit_threshold = 55.0
+er_hard_min = 0.35
+
+[swings]
+pivot_lookback = 2
+prominence_atr = 0.45
+er_weight = 0.30
+adx_weight = 0.20
+r2_weight = 0.15
+structure_weight = 0.20
+pullback_weight = 0.15
+unilateral_enter = 62.0
+unilateral_exit = 52.0
+er_hard_min = 0.28
+pullback_max = 0.60
+break_buffer_atr = 0.15
+
+[range]
+raw_split = 50.0
+narrow_enter = 45.0
+wide_enter = 55.0
+history_weight = 0.45
+local_weight = 0.35
+expansion_weight = 0.20
+local_narrow = 0.10
+local_wide = 0.22
+volatility_ratio_low = 0.65
+volatility_ratio_high = 1.35
+
+[reversal]
+short_score_threshold = 45.0
+immediate_score_threshold = 65.0
+require_pivot_break_for_immediate = true
+
+[state_machine]
+confirmation_days = 2
+trend_exit_confirmation_days = 1
+opposite_confirmation_days = 1
+unilateral_promotion_confirmation_days = 2
+unilateral_downgrade_confirmation_days = 2
+reentry_cooldown_days = 2
+protected_directional_confirmation_days = 2
+narrow_range_protection_width_max = 25.0
+narrow_range_breakout_move_atr_min = 3.0
+narrow_range_breakout_evidence_min = 70.0
+allow_strong_immediate_switch = false
+min_quality_for_transition = 0.70
+
+[quality]
+repaired_confidence_cap = 0.60
+short_history_confidence_cap = 0.80
+anomaly_confidence_cap = 0.40
+degraded_source_confidence_cap = 0.50
+stale_confidence_cap = 0.00
+block_on_latest_anomaly = true
+block_on_latest_source_degraded = true
+full_history_bars = 365

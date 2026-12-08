@@ -1,0 +1,57 @@
+services:
+  btc-kline-regime-stable-sync:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: btc-kline-regime-stable-sync
+    restart: unless-stopped
+    environment:
+      TZ: Asia/Shanghai
+    command:
+      - btc-kline-regime
+      - serve-stable-sync
+      - --runtime-dir
+      - /app/runtime
+      - --database-config
+      - /app/config/database.toml
+      - --schedule-config
+      - /app/config/stable_sync.toml
+    volumes:
+      - ./runtime/stable-sync:/app/runtime
+      - ./runtime/config:/app/config:ro
+
+  btc-kline-regime-annotation:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: btc-kline-regime-annotation
+    restart: unless-stopped
+    environment:
+      TZ: Asia/Shanghai
+    command:
+      - btc-kline-regime
+      - serve-annotation
+      - --runtime-dir
+      - /app/runtime
+      - --database-config
+      - /app/runtime/config/database.toml
+      - --host
+      - 0.0.0.0
+      - --port
+      - "9666"
+      - --refresh-seconds
+      - "300"
+    ports:
+      - "127.0.0.1:9666:9666"
+    volumes:
+      - ./runtime:/app/runtime
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:9666/api/health', timeout=5)"
+      interval: 30s
+      timeout: 8s
+      retries: 5
+      start_period: 90s

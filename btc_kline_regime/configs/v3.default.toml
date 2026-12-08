@@ -1,0 +1,50 @@
+[model]
+algorithm = "v3"
+version = "v3.4.0"
+
+[data]
+symbol = "BTCUSDT"
+market = "spot"
+interval = "1d"
+source = "coinbase_binance_composite"
+history_start_date = "2015-07-20"
+label_start_date = "2016-01-01"
+
+[segmentation]
+atr_window = 14
+volatility_window = 21
+signal_window = 10
+min_segment_days = 10
+pelt_penalty = 8.5
+pivot_atr_multiplier = 2.4
+pivot_min_return = 0.025
+strong_pivot_atr = 3.5
+trend_end_incoming_atr_min = 8.0
+trend_end_reversal_atr_min = 2.2
+trend_end_persistence_days = 10
+pivot_snap_days = 5
+boundary_merge_score = 0.62
+macro_min_segment_days = 14
+macro_bridge_days = 12
+subtype_min_segment_days = 10
+subtype_bridge_days = 8
+short_segment_preserve_atr = 3.2
+short_segment_preserve_return = 0.10
+boundary_refine_days = 5
+
+[classification]
+direction_atr_min = 1.35
+direction_t_min = 0.80
+direction_score_min = 0.46
+unilateral_er_min = 0.52
+unilateral_r2_min = 0.58
+unilateral_pullback_max = 0.48
+unilateral_reversal_rate_max = 0.48
+strong_move_return_min = 0.08
+strong_move_atr_min = 2.40
+strong_move_daily_log_return_min = 0.006
+strong_move_direction_score_min = 0.60
+wide_width_score = 0.55
+wide_absolute_range_min = 0.16
+wide_range_duration_scale = 0.035
+open_segment_confidence_cap = 0.58

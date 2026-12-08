@@ -1,0 +1,127 @@
+[engine]
+scope = "BTC"
+calculation_version = "structured_feature_v1.0"
+baseline_window = 365
+long_baseline_window = 730
+min_history = 90
+daily_cutoff_utc = "00:15"
+z_scale = 2.0
+z_cap = 3.0
+
+[schedule]
+timezone = "Asia/Hong_Kong"
+time = "08:15"
+misfire_grace_seconds = 3600
+lock_stale_hours = 6
+
+[quality]
+lookback_days = 30
+freshness_sla_hours = 36
+minimum_usable_score = 60
+required_sources = ["coinglass", "glassnode", "fred", "cross_asset"]
+required_metrics = [
+  "total_oi_value",
+  "funding_rate",
+  "long_short_ratio",
+  "active_addresses",
+  "exchange_balance",
+  "exchange_inflow",
+  "exchange_outflow",
+  "us2y",
+  "us10y",
+  "dxy",
+]
+daily_metrics = [
+  "total_oi_value",
+  "funding_rate",
+  "long_short_ratio",
+  "active_addresses",
+  "exchange_balance",
+  "exchange_inflow",
+  "exchange_outflow",
+  "us2y",
+  "us10y",
+  "dxy",
+]
+
+[weights.derivative_crowding]
+funding_extreme = 0.40
+oi_funding_interaction = 0.35
+trader_divergence = 0.25
+
+[weights.derivative_fragility]
+oi_extreme = 0.35
+funding_extreme = 0.35
+exchange_concentration = 0.30
+
+[weights.onchain_activity]
+active_addresses = 0.45
+new_addresses = 0.30
+address_growth = 0.25
+
+[weights.exchange_flow_pressure]
+balance_change = 0.30
+netflow = 0.45
+inflow_extreme = 0.25
+
+[weights.holder_concentration]
+top10_share = 0.30
+holder_hhi = 0.20
+cluster_top10_share = 0.25
+cluster_hhi = 0.15
+cex_flow = 0.10
+
+[weights.prediction_confidence]
+volume = 0.30
+liquidity = 0.35
+time_to_expiry = 0.20
+active = 0.15
+
+[weights.macro_inflation]
+cpi_surprise = 0.25
+core_cpi_surprise = 0.20
+pce_surprise = 0.20
+yoy_trend = 0.20
+mom_trend = 0.15
+
+[weights.macro_growth]
+nonfarm_surprise = 0.25
+unemployment_surprise = 0.20
+employment_trend = 0.25
+gdp_trend = 0.20
+gdp_revision = 0.10
+
+[weights.macro_event_risk]
+count = 0.30
+proximity = 0.30
+cluster = 0.20
+surprise = 0.20
+
+[weights.rate_pressure]
+us2y = 0.35
+us10y = 0.25
+real_yield = 0.25
+curve = 0.15
+
+[weights.usd_pressure]
+dxy = 0.45
+breadth = 0.30
+fx_extreme = 0.25
+
+[weights.commodity_cycle]
+wti = 0.20
+brent = 0.15
+gold = -0.20
+copper = 0.45
+
+[weights.external_risk_appetite]
+rate_pressure = -0.30
+usd_pressure = -0.30
+commodity_cycle = 0.25
+gold = -0.15
+
+[labels]
+direction_high = 50
+risk_high = 70
+quality_low = 60
+prediction_uncertainty_high = 70
